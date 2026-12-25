@@ -1,0 +1,108 @@
+{
+  "modules": [
+    "logistics"
+  ],
+  "brand": {
+    "name": "Flint Logistics",
+    "tagline": "Xếp xe, theo dõi chuyến và đối soát cước vận tải",
+    "accent": "#0b7a75",
+    "logo": "/flint.svg"
+  },
+  "company": {
+    "name": "Vận tải Flint Demo",
+    "address": "215 Quốc lộ 13, Hiệp Bình Phước, Thủ Đức, TP.HCM",
+    "phone": "0900 000 000",
+    "taxCode": "0300000000",
+    "bank": "Ngân hàng Demo · 0000 0000 0000"
+  },
+  "currency": {
+    "code": "VND",
+    "symbol": "₫",
+    "decimals": 0
+  },
+  "utcOffsetMinutes": 420,
+  "numbering": {
+    "order": "VC",
+    "trip": "CX",
+    "bill": "BK",
+    "receipt": "PT",
+    "customer": "KH",
+    "driver": "TX"
+  },
+  "paymentMethods": [
+    "Tiền mặt",
+    "Chuyển khoản"
+  ],
+  "taxRates": [
+    0,
+    8,
+    10
+  ],
+  "defaultTaxRate": 8,
+  "transferMethod": "Chuyển khoản",
+  "transfer": {
+    "bin": "",
+    "account": "",
+    "name": ""
+  },
+  "fleet": {
+    "base": "hcm",
+    "speed": 48,
+    "stopMinutes": 45,
+    "fuelPrice": 19500,
+    "tollKm": 1800,
+    "payPct": 10,
+    "paperDays": 3,
+    "warnDays": 20,
+    "lateMinutes": 30,
+    "track": true,
+    "goods": [
+      "Hàng thùng",
+      "Pallet",
+      "Bao",
+      "Container",
+      "Máy móc",
+      "Hàng lạnh",
+      "Vật liệu xây dựng"
+    ],
+    "troubles": [
+      "Kẹt xe",
+      "Xe hỏng",
+      "Khách không nhận",
+      "Hàng hư hỏng",
+      "Sai địa chỉ",
+      "Thiếu giấy tờ"
+    ]
+  },
+  "demo": {
+    "enabled": true,
+    "seed": "demo.json",
+    "users": [
+      [
+        "chu",
+        "Anh Dũng",
+        "owner"
+      ],
+      [
+        "quanly",
+        "Hoàng Lan",
+        "manager"
+      ],
+      [
+        "dieuxe",
+        "Quốc Bảo",
+        "dispatcher"
+      ],
+      [
+        "ketoan",
+        "Ngọc Mai",
+        "accountant"
+      ],
+      [
+        "taixe",
+        "Văn Tâm",
+        "driver"
+      ]
+    ]
+  }
+}
