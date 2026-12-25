@@ -260,6 +260,21 @@ func (j *Journey) Lay(pace Pace) {
 	j.EndAt = kernel.Stamp(w.at)
 }
 
+// InTime picks the start that brings the truck to its first goods when they are ready, but not before the truck itself is free.
+func (j *Journey) InTime(pace Pace, free string) {
+	j.StartAt = free
+	if len(j.Stops) > 0 {
+		o := j.Orders[j.Stops[0].OrderID]
+		j.StartAt = o.PickupAt
+		j.Lay(pace)
+		way := moment(j.Stops[0].PlannedAt).Sub(moment(o.PickupAt))
+		j.StartAt = kernel.Stamp(moment(o.PickupAt).Add(-way).Truncate(5 * time.Minute))
+	}
+	if j.StartAt < free {
+		j.StartAt = kernel.Stamp(moment(free).Add(5*time.Minute - time.Second).Truncate(5 * time.Minute))
+	}
+}
+
 // Expect works out when the open stops will really be reached, from the last thing that is known of the trip.
 func (j *Journey) Expect(pace Pace, now time.Time) []string {
 	out := make([]string, len(j.Stops))
@@ -515,6 +530,10 @@ func (j *Journey) Close(at string, odometer int64) error {
 	}
 	j.Status, j.EndedAt = Done, &at
 	j.KMTo = cmp.Or(odometer, j.KMFrom+kernel.Round(j.KM))
+	if n := len(j.Stops); n > 0 { // the next trip starts where this one ended
+		j.Truck.PlaceID = j.Stops[n-1].PlaceID
+	}
+	j.Truck.Odometer = max(j.Truck.Odometer, j.KMTo)
 	j.Rev++
 	return nil
 }

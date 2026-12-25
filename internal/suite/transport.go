@@ -22,9 +22,9 @@ func (s *Suite) addTransport(ctx context.Context, file []byte) error {
 	s.Transport = transport.New(s.DB, s.Config, s.numbers, accounts{s}, func(ctx context.Context) app.Viewer {
 		p := access.Asker(ctx)
 		if p == nil {
-			return app.Viewer{Name: s.actor, All: true}
+			return app.Viewer{Name: s.actor, All: true, Money: true}
 		}
-		return app.Viewer{ID: p.ID, Name: p.Name, All: access.May(p, "dispatch|money|orders")}
+		return app.Viewer{ID: p.ID, Name: p.Name, All: access.May(p, "dispatch|money|orders"), Money: access.May(p, "money")}
 	})
 	if err := s.addAccess(ctx, file, &access.Policy{Place: "công ty", Permissions: permissions, Rules: slices.Concat(rules, accountRules), Secret: secret, Roles: roles, Targets: targets,
 		Detail: func(_ context.Context, a *access.Action) (string, error) { return s.describe(a), nil }}, transportSettings); err != nil {

@@ -14,7 +14,8 @@ import (
 // Viewer is who is asking. Somebody who does not see all trips only gets the ones they drive themselves.
 type Viewer struct {
 	ID, Name string
-	All      bool
+	All      bool // sees every trip, not only the own ones
+	Money    bool // collects and settles
 }
 
 // Account is somebody who can sign in.

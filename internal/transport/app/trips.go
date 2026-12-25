@@ -6,6 +6,7 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"strings"
 
 	"flintsoftware.vn/flint-logistics/internal/kernel"
 	"flintsoftware.vn/flint-logistics/internal/transport/domain"
@@ -104,6 +105,19 @@ func (s *Service) keep(ctx context.Context, j *domain.Journey) error {
 	return s.Store.SaveStops(ctx, j.ID, j.Stops)
 }
 
+// Journey reads a trip with its stops and orders, to work on; Keep stores it with its truck. An import of old trips uses them to
+// tell a whole trip in one go. People on the road go through the steps below.
+func (s *Service) Journey(ctx context.Context, id string) (*domain.Journey, error) {
+	j, _, err := s.journey(ctx, id)
+	return j, err
+}
+func (s *Service) Keep(ctx context.Context, j *domain.Journey) error {
+	if err := s.keep(ctx, j); err != nil {
+		return err
+	}
+	return s.Store.SaveTruck(ctx, *j.Truck)
+}
+
 // plan is a trip as it would be, not stored yet.
 type plan struct {
 	*domain.Journey
@@ -194,8 +208,8 @@ func (s *Service) lay(ctx context.Context, id string, in TripInput) (*plan, erro
 		return nil, f.Err
 	}
 	if !running {
-		if p.StartAt = kernel.ReadStamp(in.StartAt); p.StartAt == "" {
-			return nil, kernel.Invalid("Chọn giờ xuất phát.")
+		if p.StartAt = kernel.ReadStamp(in.StartAt); p.StartAt == "" && strings.TrimSpace(in.StartAt) != "" {
+			return nil, kernel.Invalid("Giờ xuất phát không đúng.")
 		}
 	}
 
@@ -242,7 +256,8 @@ func (s *Service) lay(ctx context.Context, id string, in TripInput) (*plan, erro
 		p.Stops = append(p.Stops, domain.Arrange(at, truck.Payload, p.added)...)
 		p.Measure()
 	} else {
-		p.FromID, _ = standsAt(truck, others, p.StartAt, p.ID)
+		var free string
+		p.FromID, free = standsAt(truck, others, p.StartAt, p.ID)
 		if moved || len(p.freed)+len(p.added) > 0 {
 			list := []*domain.Order{}
 			for _, oid := range in.OrderIDs { // the same choice gives the same way
@@ -251,6 +266,9 @@ func (s *Service) lay(ctx context.Context, id string, in TripInput) (*plan, erro
 				}
 			}
 			p.Stops = domain.Arrange(p.FromID, truck.Payload, list)
+		}
+		if p.StartAt == "" {
+			p.InTime(s.pace(), max(free, kernel.Stamp(s.time())))
 		}
 		p.Lay(s.pace())
 	}
@@ -497,10 +515,6 @@ func (s *Service) FinishTrip(ctx context.Context, id string, in OdometerInput) e
 		if err := j.Close(s.now(), km); err != nil {
 			return err
 		}
-		if n := len(j.Stops); n > 0 { // the next trip starts where this one ended
-			j.Truck.PlaceID = j.Stops[n-1].PlaceID
-		}
-		j.Truck.Odometer = max(j.Truck.Odometer, j.KMTo)
 		if err := s.Store.SaveTruck(ctx, *j.Truck); err != nil {
 			return err
 		}

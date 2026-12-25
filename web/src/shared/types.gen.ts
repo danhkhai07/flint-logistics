@@ -218,6 +218,7 @@ export interface ReceiptInput {
 
 export interface PlaceList {
   places: Place[];
+  roads: string[][];
 }
 
 export interface LiveView {

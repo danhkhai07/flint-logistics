@@ -170,6 +170,19 @@ func road(from, to string) (km float64, through []string) {
 	return LengthOf(through), through
 }
 
+// Roads are the pairs of places that lie next to each other.
+func Roads() [][]string {
+	out := [][]string{}
+	for a, next := range network {
+		for _, e := range next {
+			if a < e.to {
+				out = append(out, []string{Places[a].ID, Places[e.to].ID})
+			}
+		}
+	}
+	return out
+}
+
 // LengthOf adds up the roads between places that lie next to each other.
 func LengthOf(through []string) (km float64) {
 	for i := range len(through) - 1 {

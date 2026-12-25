@@ -1,5 +1,5 @@
 // Command demosite finishes a static demo: it puts one client's configuration, sample data and own files
-// into the built pages. Usage: demosite [-layout top] [-accent #0a66d8] <folder with config.json> <built pages>
+// into the built pages. Usage: demosite [-accent #0a66d8] <folder with config.json> <built pages>
 package main
 
 import (
@@ -15,24 +15,24 @@ import (
 )
 
 func main() {
-	layout, accent := flag.String("layout", "", "side or top"), flag.String("accent", "", "another colour than in config.json")
+	accent := flag.String("accent", "", "another colour than in config.json")
 	flag.Parse()
 	if flag.NArg() != 2 {
-		fmt.Fprintln(os.Stderr, "usage: demosite [-layout top] [-accent #0a66d8] <folder with config.json> <built pages>")
+		fmt.Fprintln(os.Stderr, "usage: demosite [-accent #0a66d8] <folder with config.json> <built pages>")
 		os.Exit(2)
 	}
-	if err := build(flag.Arg(0), flag.Arg(1), *layout, *accent); err != nil {
+	if err := build(flag.Arg(0), flag.Arg(1), *accent); err != nil {
 		fmt.Fprintln(os.Stderr, "demosite:", err)
 		os.Exit(1)
 	}
 }
 
-func build(from, to, layout, accent string) error {
+func build(from, to, accent string) error {
 	raw, err := os.ReadFile(filepath.Join(from, "config.json"))
 	if err != nil {
 		return err
 	}
-	if raw, err = change(raw, layout, accent); err != nil {
+	if raw, err = change(raw, accent); err != nil {
 		return err
 	}
 	cfg, err := config.Parse(raw)
@@ -74,14 +74,11 @@ func build(from, to, layout, accent string) error {
 	return nil
 }
 
-// change shows the same client in another way.
-func change(raw []byte, layout, accent string) ([]byte, error) {
+// change shows the same client in another colour.
+func change(raw []byte, accent string) ([]byte, error) {
 	var file map[string]any
 	if err := json.Unmarshal(raw, &file); err != nil {
 		return nil, err
-	}
-	if layout != "" {
-		file["layout"] = layout
 	}
 	if brand, ok := file["brand"].(map[string]any); ok && accent != "" {
 		brand["accent"] = accent

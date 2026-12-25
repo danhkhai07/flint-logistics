@@ -309,8 +309,8 @@ func TestNewerAndForeignData(t *testing.T) {
 	s := open(t)
 	s.add("một")
 	for query, why := range map[string]string{
-		"UPDATE schema_versions SET version=99 WHERE domain='hr'": "use a newer release",
-		"INSERT INTO schema_versions VALUES ('garage',1)":         "strange: garage",
+		"UPDATE schema_versions SET version=99 WHERE domain='transport'": "use a newer release",
+		"INSERT INTO schema_versions VALUES ('garage',1)":                "strange: garage",
 	} {
 		other := open(t)
 		_, err := other.db.Exec(ctx, query)

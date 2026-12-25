@@ -225,8 +225,11 @@ func round(v, to float64) kernel.Num { return kernel.N(math.Round(v/to) * to) }
 
 func (l *loader) typed(o seedOrder, pickup, due time.Time) app.OrderInput {
 	in := o.OrderInput
+	if least := pickup.Add(time.Hour); due.Before(least) {
+		due = least
+	}
 	in.CustomerID, in.Papers = l.customers[o.Customer], o.Signed == nil || *o.Signed
-	in.PickupAt, in.DeliverBy = kernel.Stamp(pickup.Truncate(15*time.Minute)), kernel.Stamp(due.Truncate(30*time.Minute))
+	in.PickupAt, in.DeliverBy = kernel.Stamp(pickup.Truncate(15*time.Minute)), kernel.Stamp(due.Truncate(15*time.Minute))
 	if in.Price.Float() == 0 {
 		in.Price = kernel.Num{}
 	}
@@ -264,56 +267,76 @@ func (l *loader) play(ctx context.Context, r run, left int) error {
 	if err != nil {
 		return err
 	}
-	trip, err := l.Store.Trip(ctx, id)
+	j, err := l.Journey(ctx, id)
 	if err != nil {
 		return err
+	}
+	tell := func(order, kind, text string) error {
+		return l.Store.SaveEvent(ctx, domain.Event{ID: kernel.NewID(), TripID: id, OrderID: order, At: kernel.Stamp(l.at), Kind: kind, Text: text, By: l.Asker(ctx).Name})
 	}
 	l.at = r.start.Add(time.Duration(l.between(-5, 25)) * time.Minute)
-	if err := l.StartTrip(ctx, id, app.OdometerInput{}); err != nil {
+	if err := cmp.Or(j.Depart(kernel.Stamp(l.at), 0), tell("", "start", "")); err != nil {
 		return err
 	}
-	v, err := l.TripDetail(ctx, id)
-	if err != nil {
-		return err
-	}
-	for i, x := range v.Stops {
-		at, _ := time.Parse(time.RFC3339, x.Expected)
+	fleet := l.Config.Get().Fleet
+	expected := j.Expect(domain.Pace{Speed: fleet.Speed, Minutes: fleet.StopMinutes}, l.at)
+	for i := range j.Stops {
+		x := &j.Stops[i]
+		at, _ := time.Parse(time.RFC3339, expected[i])
 		l.at = at.Add(time.Duration(l.between(20, 50)) * time.Minute)
-		stop := app.StopInput{StopID: x.ID}
-		if i == len(v.Stops)-1 {
-			stop.Receiver = []string{"Thủ kho Hùng", "Chị Lan kho", "Anh Tài", "Bảo vệ Phương", "Chị Hoa", "Anh Minh"}[l.dice.IntN(6)]
+		var h domain.Handing
+		if i == len(j.Stops)-1 {
+			h.Receiver = []string{"Thủ kho Hùng", "Chị Lan kho", "Anh Tài", "Bảo vệ Phương", "Chị Hoa", "Anh Minh"}[l.dice.IntN(6)]
 			if left < 9 {
-				stop.Sign = l.data.Sign
-				if left%2 == 0 {
-					stop.Photos = []string{l.data.Photo}
+				if err := l.prove(ctx, x.OrderID, left%2 == 0); err != nil {
+					return err
 				}
 			}
 		}
-		if err := l.FinishStop(ctx, id, stop); err != nil {
+		if err := cmp.Or(j.Complete(x.ID, kernel.Stamp(l.at), h), tell(x.OrderID, string(x.Kind), h.Receiver)); err != nil {
 			return err
 		}
 	}
 	if r.truck.Partner == "" {
-		if err := l.spend(ctx, id, r.truck, trip.KM); err != nil {
+		if err := l.spend(ctx, id, r.truck, j.KM); err != nil {
 			return err
 		}
 	}
 	l.at = l.at.Add(20 * time.Minute)
-	if err := l.FinishTrip(ctx, id, app.OdometerInput{}); err != nil {
+	if err := cmp.Or(j.Close(kernel.Stamp(l.at), 0), tell("", "end", "")); err != nil {
 		return err
 	}
 	end := l.at
 	if back := end.Add(time.Duration(l.between(8, 60) * float64(time.Hour))); back.Before(l.real) && left > 3 {
 		l.at = back
-		if err := l.SettleTrip(ctx, id); err != nil {
+		at := kernel.Stamp(back)
+		j.SettledAt = &at
+		if err := tell("", "settle", ""); err != nil {
 			return err
 		}
 	}
-	if back := end.Add(time.Duration(l.between(20, 100) * float64(time.Hour))); back.Before(l.real) && left != 11 && left != 14 {
+	if back := end.Add(time.Duration(l.between(20, 100) * float64(time.Hour))); back.Before(l.real) && left != 11 && left != 14 && j.Orders[order].WantsPapers() {
 		l.at = back
-		return l.TakePapers(ctx, app.PapersInput{OrderIDs: []string{order}})
+		at := kernel.Stamp(back)
+		j.Orders[order].PapersAt = &at
+		if err := tell(order, "papers", j.Orders[order].Number); err != nil {
+			return err
+		}
 	}
-	return nil
+	return l.Keep(ctx, j)
+}
+
+// prove adds what a driver brings back from handing over: the signature, and sometimes a photo.
+func (l *loader) prove(ctx context.Context, order string, photo bool) error {
+	save := func(kind, data string) error {
+		return l.Store.SaveProof(ctx, domain.Proof{ID: kernel.NewID(), OrderID: order, Kind: kind, Data: data, At: kernel.Stamp(l.at)})
+	}
+	if photo {
+		if err := save("photo", l.data.Photo); err != nil {
+			return err
+		}
+	}
+	return save("sign", l.data.Sign)
 }
 
 // spend is what a driver writes down on the way.

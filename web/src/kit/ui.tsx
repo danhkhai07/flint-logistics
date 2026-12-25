@@ -2,22 +2,14 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { createPortal } from 'react-dom';
 import { fmtMoney, normalize } from '../shared/format';
 import { Link } from '../shared/router';
-import { asset } from '../shared/site';
 import type { App } from '../shared/types.gen';
 import { Icon } from './icons';
-import { topMenu } from './layout';
 import { Thumb, useExit } from './motion';
 
 // Pages of one section share a heading: the current page is the title, its neighbours sit beside it.
 export interface SectionInfo { label: string; links: MenuLink[]; path: string }
 export type MenuLink = [path: string, label: string, needs: string];
 export const Section = createContext<SectionInfo | null | undefined>(null);
-// With the menu on top the search box of a list sits in the page heading, between the title and the buttons.
-export function useHeadSlot() {
-  const [slot, setSlot] = useState<Element | null>(null);
-  useLayoutEffect(() => { if (topMenu()) setSlot(document.querySelector('.head-search')); }, []);
-  return slot;
-}
 // A row of tabs wider than the phone starts at the chosen one.
 function useInView(of: string, deps: readonly unknown[]) { const ref = useRef<HTMLDivElement>(null); useLayoutEffect(() => { const row = ref.current; const on = row?.querySelector<HTMLElement>(of); if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; }, deps); return ref; }
 export function PageHead({ title, children, sub }: { title: string; children?: ReactNode; sub?: ReactNode }) {
@@ -25,7 +17,6 @@ export function PageHead({ title, children, sub }: { title: string; children?: R
   const section = useContext(Section); const here = section && section.links.length > 1 && section.links.find(([to]) => to === section.path);
   return <div className="page-head">
     <div><h1>{here ? here[1] : title}</h1>{sub && <p className="muted">{sub}</p>}</div>
-    {topMenu() && <div className="head-search" />}
     {children && <div className="page-actions">{children}</div>}
     {here && <nav className="heads" ref={row} aria-label={section.label}>{section.links.map(([to, label]) => <Link key={to} to={to} aria-current={to === section.path ? 'page' : undefined}>{label}</Link>)}</nav>}
   </div>;
@@ -35,12 +26,12 @@ export function PageHead({ title, children, sub }: { title: string; children?: R
 export const SheetPlace = createContext<HTMLElement | null>(null);
 interface ModalProps { title: string; onClose: () => void; children?: ReactNode; wide?: boolean; footer?: ReactNode; sheet?: boolean; sub?: ReactNode; className?: string }
 export function Modal(props: ModalProps) { const place = useContext(SheetPlace); return props.sheet && place ? createPortal(<Beside {...props} place={place} />, place) : <Dialog {...props} />; }
-function Beside({ title, sub, footer, children, className = '', place }: ModalProps & { place: HTMLElement }) {
+function Beside({ title, onClose, sub, footer, children, className = '', place }: ModalProps & { place: HTMLElement }) {
   const ref = useRef<HTMLElement>(null); const old = () => place.querySelectorAll('.was').forEach((x) => x.remove());
   // What was open before stays in view until this one has something to show, so nothing blinks.
   useLayoutEffect(() => { if (children) old(); }, [Boolean(children)]);
   useLayoutEffect(() => { const el = ref.current; return () => { if (!el?.querySelector('.modal-body')?.childElementCount) return; old(); const copy = el.cloneNode(true) as HTMLElement; copy.classList.add('was'); copy.inert = true; copy.setAttribute('aria-hidden', 'true'); place.append(copy); const from = el.querySelector('.modal-body'); const to = copy.querySelector('.modal-body'); if (from && to) to.scrollTop = from.scrollTop; setTimeout(() => copy.remove(), 300); }; }, []);
-  return <section ref={ref} className={'beside ' + className} aria-label={title}><header className="modal-head"><div><h2>{title}</h2>{sub}</div>{footer && <div className="modal-foot">{footer}</div>}</header><div className="modal-body">{children}</div></section>;
+  return <section ref={ref} className={'beside ' + className} aria-label={title}><header className="modal-head"><div><h2>{title}</h2>{sub}</div><button className="icon-btn" aria-label="Đóng" onClick={onClose}><Icon name="close" size={16} /></button></header><div className="modal-body">{children}</div>{footer && <div className="modal-foot">{footer}</div>}</section>;
 }
 function Dialog({ title, onClose, children, wide, footer, sheet, sub, className = '' }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null); const shell = useRef<HTMLDivElement>(null); useExit(shell, 170); const [prev] = useState(() => document.activeElement); // before a field with autoFocus takes it
@@ -91,16 +82,6 @@ export function Menu({ items, label = 'Thao tác khác' }: { items: (MenuItem | 
 
 export function Meter({ value, tone = '' }: { value: number; tone?: string }) {
   return <span className={'meter ' + tone} role="img" aria-label={value + '%'}><span style={{ width: value + '%' }} /></span>;
-}
-
-// Product picture, or the icon of its category
-// A picture shown before is drawn together with its row instead of popping in after it.
-const drawn = new Set<string>();
-export interface Pictured { image?: string | null; category?: string | null }
-export function Photo({ item, config, className = '' }: { item?: Pictured | null; config?: App; className?: string }) {
-  const image = item?.image;
-  return image ? <img className={'photo ' + className} src={asset(image)} alt="" loading={drawn.has(image) ? 'eager' : 'lazy'} decoding={drawn.has(image) ? 'sync' : 'async'} onLoad={() => drawn.add(image)} draggable="false" />
-    : <span className={'photo blank ' + className}><Icon name={config?.categoryIcons[item?.category ?? ''] ?? 'box'} size={24} /></span>;
 }
 
 export type Tab<K extends string = string> = [value: K, label: string, count?: number];

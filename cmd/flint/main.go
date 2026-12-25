@@ -37,11 +37,11 @@ flint backups                 các bản sao lưu đang có
 flint verify <file>           kiểm tra một bản sao lưu
 flint restore [--config] <file>
                               khôi phục từ một bản sao lưu, máy chủ phải đang dừng; --config lấy cả cấu hình và logo
-flint sample <file>           nạp dữ liệu mẫu vào một cửa hàng còn trống, máy chủ phải đang dừng
+flint sample <file>           nạp dữ liệu mẫu vào một công ty chưa có dữ liệu, máy chủ phải đang dừng
 flint check                   kiểm tra file cấu hình
 flint health [số giây]        máy chủ có chạy tốt không, chờ tối đa bấy nhiêu giây
 flint version                 phiên bản
-flint new <thư mục> --name "Tên cửa hàng" [--color "#0f766e"] [--menu top] [--keep]
+flint new <thư mục> --name "Tên công ty" [--color "#0f766e"] [--keep]
                               thư mục cấu hình cho khách mới, dựa trên cấu hình đang dùng; --keep chép nguyên
                               cấu hình đó, cả logo và biểu tượng`
 

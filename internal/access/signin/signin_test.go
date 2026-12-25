@@ -100,7 +100,7 @@ func TestFirstRunAndPasswords(t *testing.T) {
 	s := open(t, "", nil, nil)
 	a, b := &browser{shop: s}, &browser{shop: s}
 	a.expect(200, `"setup":true`, "GET", "/api/config", "")
-	a.expect(401, "", "GET", "/api/hr/employees", "")
+	a.expect(401, "", "GET", "/api/customers", "")
 	owner := `{"code":"%s","shop":"Shop thật","name":"Chủ","username":"chu","password":"mat-khau-1"}`
 	a.expect(403, "Mã thiết lập", "POST", "/api/setup", fmt.Sprintf(owner, "sai"))
 	status, _, headers := a.ask("POST", "/api/setup", fmt.Sprintf(owner, s.code))
@@ -109,16 +109,16 @@ func TestFirstRunAndPasswords(t *testing.T) {
 	}
 	b.expect(404, "", "POST", "/api/setup", fmt.Sprintf(owner, ""))
 	a.expect(200, "Shop thật", "GET", "/api/config", "")
-	a.expect(200, "months", "GET", "/api/hr/payroll", "")
+	a.expect(200, "by_kind", "GET", "/api/report", "")
 
 	b.expect(401, "", "POST", "/api/login", `{"username":"chu","password":"sai"}`)
 	b.expect(200, "", "POST", "/api/login", `{"username":"CHU","password":"mat-khau-1"}`)
-	b.expect(200, "", "GET", "/api/hr/employees", "")
+	b.expect(200, "", "GET", "/api/customers", "")
 	a.expect(400, "hiện tại không đúng", "POST", "/api/me/password", `{"current":"sai","password":"mat-khau-2"}`)
 	a.expect(200, "", "POST", "/api/me/password", `{"current":"mat-khau-1","password":"mat-khau-2"}`)
-	a.expect(200, "", "GET", "/api/hr/employees", "")
-	b.expect(401, "", "GET", "/api/hr/employees", "") // other devices are signed out
-	a.expect(403, "", "POST", "/api/hr/employees", `{"name":"X"}`, "Origin", "http://evil.example")
+	a.expect(200, "", "GET", "/api/customers", "")
+	b.expect(401, "", "GET", "/api/customers", "") // other devices are signed out
+	a.expect(403, "", "POST", "/api/customers", `{"name":"X"}`, "Origin", "http://evil.example")
 	a.expect(404, "", "POST", "/api/demo/reset", "{}")
 
 	var copies []backup.Copy
@@ -128,9 +128,9 @@ func TestFirstRunAndPasswords(t *testing.T) {
 	a.expect(200, "\x1f\x8b", "GET", "/api/backups/"+copies[0].Name, "") // gzip
 	a.expect(404, "", "GET", "/api/backups/..%2Fa.sqlite", "")
 	b.expect(401, "", "GET", "/api/backups/"+copies[0].Name, "")
-	a.expect(201, "", "POST", "/api/hr/employees", `{"name":"Sau khi sao lưu","start_day":"2026-01-01"}`, "Idempotency-Key", "khoa-so-mot")
+	a.expect(201, "", "POST", "/api/customers", `{"name":"Sau khi sao lưu"}`, "Idempotency-Key", "khoa-so-mot")
 	a.expect(200, "", "POST", "/api/logout", "{}")
-	a.expect(401, "", "GET", "/api/hr/employees", "")
+	a.expect(401, "", "GET", "/api/customers", "")
 }
 
 // Guessing gets slower for one name, and for one address whatever names it tries.
@@ -160,7 +160,7 @@ func TestCookieName(t *testing.T) {
 	if !strings.HasPrefix(a.cookie, "flint_kho_a=") {
 		t.Fatal(a.cookie)
 	}
-	a.expect(200, "", "GET", "/api/hr/employees", "")
+	a.expect(200, "", "GET", "/api/customers", "")
 	s.server.Cookie = "flint_kho_b"
-	a.expect(401, "", "GET", "/api/hr/employees", "")
+	a.expect(401, "", "GET", "/api/customers", "")
 }

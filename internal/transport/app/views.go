@@ -498,7 +498,7 @@ func (s *Service) Live(ctx context.Context) (*LiveView, error) {
 		if a.Unbilled > 0 || a.Debt != 0 {
 			out.Counts.Unpaid++
 		}
-		if a.Overdue > 0 {
+		if a.Overdue > 0 && s.Asker(ctx).Money {
 			add(Alert{Kind: "overdue", Bad: true, Title: a.Name + " quá hạn", Text: kernel.FormatVN(float64(a.Overdue)) + " ₫, trễ " + kernel.FormatVN(float64(a.OverdueDays)) + " ngày", CustomerID: a.ID})
 		}
 	}
@@ -507,7 +507,7 @@ func (s *Service) Live(ctx context.Context) (*LiveView, error) {
 		return nil, err
 	}
 	unsettled = slices.DeleteFunc(unsettled, func(t domain.Trip) bool { return t.DriverID == "" })
-	if n := len(unsettled); n > 0 {
+	if n := len(unsettled); n > 0 && s.Asker(ctx).Money {
 		add(Alert{Kind: "settle", Title: kernel.FormatVN(float64(n)) + " chuyến chưa quyết toán", Text: "Tạm ứng, tiền thu hộ và chi phí của tài xế", Count: n})
 	}
 	done, err := s.Store.Handed(ctx, s.clock().Start(today), s.clock().End(today))
@@ -735,7 +735,7 @@ func (s *Service) suit(ctx context.Context, w *world, except string, in TripInpu
 		if t.Before(s.time()) {
 			t = s.time()
 		}
-		latest = kernel.Stamp(t.Add(time.Hour))
+		latest = kernel.Stamp(t.Add(2 * time.Hour))
 	}
 	for i := range w.fleet {
 		t := &w.fleet[i]
@@ -743,14 +743,19 @@ func (s *Service) suit(ctx context.Context, w *world, except string, in TripInpu
 			continue
 		}
 		at, free := standsAt(t, journeys, "", except)
-		if free > latest {
+		away, _ := domain.Road(at, from)
+		ready, err := time.Parse(time.RFC3339, free)
+		if err != nil || ready.Before(s.time()) {
+			ready = s.time()
+		}
+		if there := ready.Add(time.Duration(away / s.pace().Speed * float64(time.Hour))); from != "" && kernel.Stamp(there) > latest { // it would come too late to load
 			continue
 		}
 		fit := TruckFit{TruckID: t.ID, FreeAt: free, Fill: kg / t.Payload}
 		if t.Volume > 0 {
 			fit.Fill = max(fit.Fill, m3/t.Volume)
 		}
-		fit.Empty, _ = domain.Road(at, from)
+		fit.Empty = away
 		out = append(out, fit)
 	}
 	score := func(f TruckFit) float64 {

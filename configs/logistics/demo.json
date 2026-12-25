@@ -987,7 +987,7 @@
   },
   {
    "customer": "sieuthi",
-   "goods": "Kem, sữa chua",
+   "goods": "Bánh kẹo, sữa hộp",
    "packages": "190 thùng",
    "from_id": "hcm",
    "to_id": "cantho",
@@ -1269,7 +1269,7 @@
      "weight": 9600,
      "volume": 37,
      "done": 1,
-     "due": 8,
+     "due": 19,
      "to_address": "Xưởng Demo, Tân Bình",
      "to_contact": "Chị Nga"
     }
@@ -1351,7 +1351,7 @@
  "waiting": [
   {
    "customer": "sieuthi",
-   "goods": "Kem, sữa chua",
+   "goods": "Bánh kẹo, sữa hộp",
    "packages": "180 thùng",
    "from_id": "hcm",
    "to_id": "cantho",

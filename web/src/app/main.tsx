@@ -9,12 +9,10 @@ import type { App } from '../shared/types.gen';
 type Shell = ComponentType<{ first: App }>;
 // The first name in "modules" of config.json picks the product. Only its own pages and styles are loaded.
 const PRODUCTS: Record<string, () => Promise<{ default: Shell }>> = {
-  gara: () => import('../products/gara/Shell'),
+  logistics: () => import('../products/logistics/Shell'),
 };
-// Pages for people without an account, by product and address. They ask for their own data and load nothing of the app.
-const OPEN: Record<string, () => Promise<{ default: ComponentType }>> = {
-  'gara/dat-lich': () => import('../products/gara/Booking'),
-};
+// The page of a customer who follows an order. It asks for its own data and loads nothing of the app.
+const Guest = lazy(() => import('../products/logistics/Guest'));
 const here = window.location.pathname.slice(BASE.length).replace(/\/$/, '');
 
 const root = createRoot(document.getElementById('root')!);
@@ -23,8 +21,7 @@ const installable = () => { if (import.meta.env.PROD && 'serviceWorker' in navig
 async function open() {
   try {
     const first = await read(appConfig);
-    const guest = OPEN[(first.modules[0] ?? '') + here];
-    if (guest) { const Page = lazy(guest); root.render(<Safe><Suspense fallback={waiting}><Page /></Suspense></Safe>); return; }
+    if (here.startsWith('/theo-doi/')) { root.render(<Safe><Suspense fallback={waiting}><Guest first={first} code={here.slice(10)} /></Suspense></Safe>); return; }
     installable();
     const load = PRODUCTS[first.modules[0] ?? ''];
     if (!load) throw Error('Cấu hình chưa chọn sản phẩm nào có giao diện.');

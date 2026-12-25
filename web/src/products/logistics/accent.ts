@@ -1,6 +1,6 @@
-// The main colour of a garage. Every tint in theme.css is mixed from it; here is only what a mix cannot decide: whether something can be read.
+// The main colour of the app. Every tint in theme.css is mixed from it; here is only what a mix cannot decide: whether something can be read.
 /** Main colours to choose from: all of them read well with white on them, and none is close to the red of warnings. */
-export const ACCENTS: [hex: string, name: string][] = [['#1d5fb8', 'Xanh biển'], ['#0b7285', 'Xanh cổ vịt'], ['#24406e', 'Xanh đêm'], ['#1f7a4d', 'Xanh lá'], ['#6b4fa8', 'Tím'], ['#7b5536', 'Nâu'], ['#a8560f', 'Cam đất'], ['#3f4a52', 'Xám than']];
+export const ACCENTS: [hex: string, name: string][] = [['#0b7a75', 'Xanh cổ vịt'], ['#1d5fb8', 'Xanh biển'], ['#24406e', 'Xanh đêm'], ['#1f7a4d', 'Xanh lá'], ['#6b4fa8', 'Tím'], ['#7b5536', 'Nâu'], ['#a8560f', 'Cam đất'], ['#3f4a52', 'Xám than']];
 
 type Rgb = [r: number, g: number, b: number];
 const parse = (hex: string): Rgb => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as Rgb;

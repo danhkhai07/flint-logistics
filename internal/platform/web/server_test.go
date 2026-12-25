@@ -67,7 +67,7 @@ func expect(t *testing.T, w *httptest.ResponseRecorder, status int, text string)
 
 func TestSignIn(t *testing.T) {
 	call := serve(t, "dung-roi")
-	expect(t, call("GET", "/api/hr/employees", ""), 401, "Đăng nhập")
+	expect(t, call("GET", "/api/customers", ""), 401, "Đăng nhập")
 	expect(t, call("GET", "/api/config", ""), 200, `"auth":{"mode":"password","signedIn":false,"setup":false}`)
 	plain := call("POST", "/api/login", `{"password":"dung-roi"}`)
 	expect(t, plain, 200, "")
@@ -79,7 +79,7 @@ func TestSignIn(t *testing.T) {
 		t.Fatal(c)
 	}
 	value, _, _ := strings.Cut(cookie, ";")
-	expect(t, call("GET", "/api/hr/employees", "", "Cookie", value), 200, `"rows":[]`)
+	expect(t, call("GET", "/api/customers", "", "Cookie", value), 200, `"rows":[]`)
 	expect(t, call("POST", "/api/demo/reset", "", "Cookie", value), 404, "")
 	for range 5 {
 		expect(t, call("POST", "/api/login", `{"password":"sai"}`), 401, "")
@@ -90,18 +90,18 @@ func TestSignIn(t *testing.T) {
 func TestRequests(t *testing.T) {
 	call := serve(t, "")
 	for _, origin := range []string{"null", "http://evil.example"} {
-		expect(t, call("POST", "/api/hr/employees", `{"name":"x"}`, "Origin", origin), 403, "")
+		expect(t, call("POST", "/api/customers", `{"name":"x"}`, "Origin", origin), 403, "")
 	}
-	expect(t, call("POST", "/api/hr/employees", `{"name":"An","code":"K01","start_day":"2026-01-01"}`, "Origin", "http://shop.example"), 201, "id")
-	expect(t, call("POST", "/api/hr/employees", `{"name":"x","code":"K01","start_day":"2026-01-01"}`), 400, "đã dùng")
+	expect(t, call("POST", "/api/customers", `{"name":"An"}`, "Origin", "http://shop.example"), 201, "id")
+	expect(t, call("POST", "/api/customers", `{"name":""}`), 400, "")
 	expect(t, call("GET", "/api/none", ""), 404, "")
-	expect(t, call("POST", "/api/hr/employees", `[1]`), 400, "")
-	expect(t, call("POST", "/api/hr/employees", strings.Repeat(" ", 600_000)), 413, "")
+	expect(t, call("POST", "/api/customers", `[1]`), 400, "")
+	expect(t, call("POST", "/api/customers", strings.Repeat(" ", 600_000)), 413, "")
 }
 
 func TestPages(t *testing.T) {
 	call := serve(t, "")
-	expect(t, call("GET", "/nhan-vien", ""), 200, "<title>Shop &#34;Anh &amp; Em&#34;</title>#123456")
+	expect(t, call("GET", "/don", ""), 200, "<title>Shop &#34;Anh &amp; Em&#34;</title>#123456")
 	expect(t, call("GET", "/assets/a.js", ""), 200, "1")
 	expect(t, call("GET", "/assets/old.js", ""), 404, "") // an old page must not get html for a script
 	expect(t, call("GET", "/.secret", ""), 200, "<title>")

@@ -209,6 +209,11 @@ func TestDemo(t *testing.T) {
 		v := x.(M)
 		t.Log(v["number"], v["plate"], v["status"], v["along"], v["fill"], v["eta"], v["late"], v["trouble"])
 	}
+	for role, want := range map[string]bool{"accountant": true, "dispatcher": false} { // reminders to collect go to who collects
+		if raw := marshal(t, get(role, "/api/live")); strings.Contains(raw, `"kind":"overdue"`) != want || !want && strings.Contains(raw, `"kind":"settle"`) {
+			t.Error(role, "is told about debts:", !want)
+		}
+	}
 	if len(get("driver", "/api/mine")["trips"].(L)) == 0 {
 		t.Error("the driver of the demo has nothing to do")
 	}
@@ -225,4 +230,61 @@ func TestDemo(t *testing.T) {
 		v := c.(M)
 		t.Log(v["name"], v["debt"], v["overdue"], v["unbilled"], v["ready"], v["papers"])
 	}
+}
+
+// The sample data is made around the moment a visitor opens it, so it has to work at every hour of every day.
+func TestDemoAtAnyHour(t *testing.T) {
+	seed, err := os.ReadFile("../../configs/logistics/demo.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 12 {
+		at := time.Date(2027, time.Month(i+1), 1+i*5%28, i*2+1, 7*i%60, 0, 0, time.UTC)
+		t.Run(at.Format("02-01 15:04"), func(t *testing.T) {
+			t.Parallel()
+			s := openProduct(t, "logistics", memory(t), nil, nil)
+			s.seed, s.Transport.Now = seed, func() time.Time { return at }
+			if err := s.LoadDemo(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			v, err := s.Transport.Live(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			late := 0
+			for _, x := range v.Trips {
+				if x.Late > 0 {
+					late++
+				}
+			}
+			if v.Counts.Running != 7 || v.Counts.Ready != 3 || late > 4 {
+				t.Errorf("%+v, %d late", v.Counts, late)
+			}
+		})
+	}
+}
+
+// Without a time of departure the truck leaves so that it reaches the goods when they are ready.
+func TestLeavesInTime(t *testing.T) {
+	s := openCompany(t)
+	customer, truck, _, driver := s.yard()
+	far := s.load(customer, 3000, M{"from_id": "cantho", "to_id": "hcm", "pickup_at": in(20), "deliver_by": in(40)})
+	near := func(got any, want string, by time.Duration) {
+		t.Helper()
+		a, _ := time.Parse(time.RFC3339, got.(string))
+		b, _ := time.Parse(time.RFC3339, want)
+		if a.Sub(b).Abs() > by {
+			t.Errorf("got %v, want about %v", got, want)
+		}
+	}
+	trip := s.ok("dieu", "POST", "/api/trips", M{"truck_id": truck, "driver_id": driver, "start_at": "", "order_ids": L{far}})["id"].(string)
+	v := s.ok("dieu", "GET", "/api/trips/"+trip, nil)
+	near(v["start_at"], in(16.3), time.Hour)
+	soon := s.load(customer, 3000, M{"pickup_at": in(-1)})
+	try := s.ok("dieu", "GET", "/api/plan/try?truck="+truck+"&driver="+driver+"&start=&orders="+soon, nil)
+	end, _ := try["trip"].(M)["start_at"].(string)
+	if end < in(0) {
+		t.Error("leaves in the past", end)
+	}
+	s.no(400, "không đúng", "dieu", "POST", "/api/trips", M{"truck_id": truck, "driver_id": driver, "start_at": "mai", "order_ids": L{soon}})
 }

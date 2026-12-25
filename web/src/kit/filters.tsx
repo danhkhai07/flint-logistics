@@ -1,9 +1,8 @@
-// The filters of a list: a search box with a panel, or with the menu on top a column beside the list.
+// The filters of a list: a search box with a panel.
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { DATE_PRESETS, type Choice, type DateRange } from '../shared/filters';
 import { Icon } from './icons';
-import { Drop, useHeadSlot } from './ui';
+import { Drop } from './ui';
 
 export { dateRange, type Choice, type DateRange } from '../shared/filters';
 export type FilterValue = string | boolean | DateRange | null;
@@ -15,15 +14,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const range = (v: FilterValue | undefined) => typeof v === 'object' ? v : null;
 const none = (f: Any): FilterValue => f.type === 'daterange' ? null : f.type === 'check' ? false : '';
-export const isSet = (v: FilterValue | undefined) => typeof v === 'object' ? Boolean(v?.preset && (v.preset !== 'custom' || v.from || v.to)) : Boolean(v);
+export const isSet = (v: FilterValue | undefined) => typeof v === 'object' ? Boolean(v?.preset) : Boolean(v);
 export const noFilters = <V extends FilterValues>(fields: FilterField<V>[], values: V): V => ({ ...values, ...Object.fromEntries(fields.map((f) => [f.key, none(f as Any)])) });
 function display(f: Any, value: FilterValue | undefined) {
   if (f.type === 'check') return f.label;
   if (f.type === 'daterange') {
-    const v = range(value); if (!v) return '';
-    if (v.preset !== 'custom') return DATE_PRESETS.find(([k]) => k === v.preset)?.[1];
-    const fmt = (s?: string) => s ? s.split('-').reverse().slice(0, 2).join('/') : '…';
-    return `${fmt(v.from)} – ${fmt(v.to)}`;
+    const v = range(value); return v ? DATE_PRESETS.find(([k]) => k === v.preset)?.[1] : '';
   }
   return f.options.find(([k]) => k === value)?.[1] ?? String(value);
 }
@@ -39,12 +35,7 @@ export function FilterFields<V extends FilterValues>({ fields, values, onChange 
     {f.type === 'check' && <label className="check"><input type="checkbox" checked={Boolean(value)} onChange={(e) => set(f.key, e.target.checked)} /> {f.label}</label>}
     {f.type === 'daterange' && <>
       <div className="pills">{DATE_PRESETS.map(([k, l]) => <button type="button" key={k} aria-pressed={time?.preset === k}
-        onClick={() => set(f.key, time?.preset === k ? null : { ...time, preset: k })}>{l}</button>)}</div>
-      {time?.preset === 'custom' && <div className="date-pair">
-        <input type="date" aria-label="Từ ngày" value={time.from ?? ''} onChange={(e) => set(f.key, { ...time, from: e.target.value })} />
-        <span>–</span>
-        <input type="date" aria-label="Đến ngày" value={time.to ?? ''} onChange={(e) => set(f.key, { ...time, to: e.target.value })} />
-      </div>}
+        onClick={() => set(f.key, time?.preset === k ? null : { preset: k })}>{l}</button>)}</div>
     </>}
   </div>; });
 }
@@ -62,8 +53,7 @@ export function FilterBar<V extends FilterValues>({ q, onQ, placeholder = 'Tìm 
   }, [open]);
   const active = fields.filter((f) => isSet(values[f.key]));
   const clearAll = () => onChange(noFilters(fields, values));
-  const slot = useHeadSlot();
-  const bar = <div className={'filterbar' + (fields.length ? '' : ' plain')} ref={ref}>
+  return <div className={'filterbar' + (fields.length ? '' : ' plain')} ref={ref}>
     <div className="searchbox">
       <input type="search" value={q} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onQ(e.target.value)} />
       {fields.length > 0 && <button type="button" className={'filter-btn' + (active.length ? ' on' : '')} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
@@ -84,5 +74,4 @@ export function FilterBar<V extends FilterValues>({ q, onQ, placeholder = 'Tìm 
       {active.length > 1 && <button type="button" className="linkish" onClick={clearAll}>Xóa tất cả</button>}
     </div>}
   </div>;
-  return slot ? createPortal(bar, slot) : bar;
 }

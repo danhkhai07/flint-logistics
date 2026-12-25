@@ -110,11 +110,12 @@ func PublicRoutes(r *router.Router, s *app.Service) {
 // PlaceList is the map: the same for everybody.
 type PlaceList struct {
 	Places []domain.Place `json:"places"`
+	Roads  [][]string     `json:"roads"` // pairs of places that lie next to each other
 }
 
 func places(r *router.Router) {
 	r.Handle("GET /api/places", func(context.Context, *router.Request) (router.Response, error) {
-		return router.OK(PlaceList{domain.Places}, nil)
+		return router.OK(PlaceList{domain.Places, domain.Roads()}, nil)
 	})
 }
 

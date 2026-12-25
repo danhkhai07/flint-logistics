@@ -1,15 +1,10 @@
-/* Every colour of the garage and the part it colours. Another scheme is another set of these, nothing else has to change.
-   One colour leads: what is open, what to press, how far the work is. Red is kept for what is stuck, late or owed. The vehicles bring the rest.
+/* Every colour of the app and the part it colours. Another scheme is another set of these, nothing else has to change.
+   One colour leads: what is open, what to press, how far the work is. Red is kept for what is stuck, late or owed. The pictures of the trucks bring the rest.
    The leading colour is chosen in Cấu hình, and every tint below is mixed from it. */
 :root {
   --menu: #ffffff; --menu-ink: #3b4952; --menu-icon: #7a8791; --menu-hover: color-mix(in srgb, var(--accent) 5%, transparent); --menu-on: var(--accent); --menu-on-ink: var(--on-accent); --menu-muted: #5b6871;
   --canvas: color-mix(in srgb, var(--accent) 8%, #fdfdfd); --well: color-mix(in srgb, var(--accent) 4%, white); --lane: color-mix(in srgb, var(--accent) 12%, #f3f4f5); --line: color-mix(in srgb, var(--accent) 8%, #e6e9eb); --hair: color-mix(in srgb, var(--accent) 4%, #eff1f2); --edge: color-mix(in srgb, var(--accent) 8%, #d3d8db);
-  --ink: #22313a; --soft-ink: #45545e; --muted: #596770; --accent: #1d5fb8; --deep: #1a54a2; --on-accent: #ffffff; --glow: color-mix(in srgb, var(--accent) 82%, white); --bar: #22313a;
+  --ink: #22313a; --soft-ink: #45545e; --muted: #596770; --accent: #0b7a75; --deep: #096b67; --on-accent: #ffffff; --glow: color-mix(in srgb, var(--accent) 82%, white); --bar: #22313a;
   --red: #b8361f; --amber: #45545e; --green: var(--deep); --blue: var(--deep);
-  --all: var(--accent); --all-ink: var(--on-accent); --fig: #ffffff; --fig-ink: #22313a;
-  --head-stuck: #b8361f; --head-going: var(--accent); --head-ready: #7a8791;
-  --s-received: #45545e; --b-received: #e6edf0; --s-quote: #45545e; --b-quote: #e6edf0; --s-parts: #a3301b; --b-parts: #fae6e1; --s-working: var(--deep); --b-working: color-mix(in srgb, var(--accent) 18%, white); --s-ready: var(--on-accent); --b-ready: var(--accent);
-  --go: var(--accent); --track: color-mix(in srgb, var(--accent) 8%, #e8ebed); --heat: #6f838e; --job: var(--accent);
-  --load-quiet: #e6edf0; --load-quiet-ink: #45545e; --load-normal: color-mix(in srgb, var(--accent) 18%, white); --load-normal-ink: var(--deep); --load-busy: color-mix(in srgb, var(--accent) 42%, white); --load-busy-ink: color-mix(in srgb, var(--accent) 35%, black); --load-full: color-mix(in srgb, var(--accent) 70%, black); --load-full-ink: #ffffff;
-  --labour: color-mix(in srgb, var(--accent) 46%, white); --parts-sold: var(--accent); --face: color-mix(in srgb, var(--accent) 18%, white); --face-ink: var(--deep); --tile: color-mix(in srgb, var(--accent) 12%, white); --tile-ink: var(--deep); --tile-light: color-mix(in srgb, var(--accent) 36%, white);
+  --sea: color-mix(in srgb, var(--accent) 13%, #f2f6f8); --land: #ffffff; --shore: color-mix(in srgb, var(--accent) 30%, #c9d2d6); --roads: color-mix(in srgb, var(--accent) 10%, #e3e8ea); --track: color-mix(in srgb, var(--accent) 12%, #e4e8ea); --pale-red: #fbe9e5;
 }

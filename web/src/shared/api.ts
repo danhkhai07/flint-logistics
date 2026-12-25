@@ -7,9 +7,9 @@ export class ApiError extends Error {
 /** The address of something to read, which remembers what comes back. Domains list theirs in their api.ts. */
 export type Query<T> = string & { readonly __result?: T };
 
-/** A manager's name and password (approve), or nothing when a shift was opened: added to the request that is sent again. */
+/** A manager's name and password (approve), added to the request that is sent again. */
 export type Extra = Record<string, unknown>;
-/** The app registers what to do when the server asks for a manager or for an open shift, and when the session has ended. */
+/** The app registers what to do when the server asks for a manager, and when the session has ended. */
 export const hooks: { need: ((need: string, reason: string, again: boolean) => Promise<Extra | null>) | null; signedOut: (() => void) | null } = { need: null, signedOut: null };
 
 export const uid = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); // randomUUID is missing on plain http in a shop's own network
@@ -44,11 +44,11 @@ export function withParams<T>(path: string, params: Record<string, string | numb
 
 // Lists and overviews seen before show at once while the fresh copy loads. Single documents always load first, because forms start from them.
 const kept = new Map<string, unknown>(); let version = 0;
-const keeps = (path: string) => /^\/api\/(sales\/(overview|stock)|garage\/overview|(crm|hr)\/[\w-]+|(?!search)[\w-]+)(\?|$)/.test(path);
+const keeps = (path: string) => /^\/api\/[\w-]+(\?|$)/.test(path);
 const forget = () => { kept.clear(); version += 1; };
 
-// Every open list, board and sheet of the CRM and of the staff pages reads the same few tables, so one saved change refreshes them all, quietly and in place.
-const LIVE = /^\/api\/(crm|hr|import)\//; const watchers = new Set<() => void>();
+// Every open list, board and sheet reads the same few tables, so one saved change refreshes them all, quietly and in place.
+const LIVE = /^\/api\/(?!config|places|plan|price|settings|users|roles|audit|backups|me\b|log)/; const watchers = new Set<() => void>();
 export const refresh = () => watchers.forEach((fn) => fn());
 
 export function useApi<T>(query: Query<T> | null, deps: readonly unknown[] = []) {

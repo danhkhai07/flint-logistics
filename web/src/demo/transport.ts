@@ -50,16 +50,18 @@ function bridge(db: Database) {
     } } satisfies Bridge };
 }
 
-const STORES: Record<string, string> = { kho: 'flint-kho:', banhang: 'flint-ban-hang:v4:', crm: 'flint-crm:v2:', gara: 'flint-gara:v3:' };
+const FRESH = 20 * 36e5; // the sample trips are on the road right now, so a copy of yesterday would show all of them late
 
 async function boot() {
   const go = new Go();
   const [SQL, wasm, config, seed] = await Promise.all([
     initSqlJs({ locateFile: () => sqlUrl }), WebAssembly.instantiateStreaming(fetch(flintUrl), go.importObject), text('/demo-config.json'), text('/demo-seed.json')]);
   void go.run(wasm.instance); // stays running, waiting for calls
-  const { modules, brand } = JSON.parse(config) as { modules: string[]; brand: { name: string } };
-  const store = (STORES[modules[0] ?? ''] ?? 'flint:') + brand.name; // a new number gives visitors the new sample data
-  const saved = await idb<Uint8Array | undefined>(store, 'readonly', (s) => s.get('main')).catch(() => undefined);
+  const { brand } = JSON.parse(config) as { brand: { name: string } };
+  const store = 'flint-logistics:v1:' + brand.name; // a new number gives visitors the new sample data
+  const born = await idb<number | undefined>(store, 'readonly', (s) => s.get('born')).catch(() => undefined);
+  const saved = born && Date.now() - born < FRESH ? await idb<Uint8Array | undefined>(store, 'readonly', (s) => s.get('main')).catch(() => undefined) : undefined;
+  if (!saved) await idb(store, 'readwrite', (s) => s.put(Date.now(), 'born')).catch(() => undefined);
   const open = (data?: Uint8Array) => {
     const db = new SQL.Database(data);
     db.exec('PRAGMA foreign_keys=ON');
@@ -79,7 +81,7 @@ async function boot() {
 }
 
 let ready: ReturnType<typeof boot> | undefined;
-// The garage in one tab and its booking page in another share the stored copy: when one saves, the others read it again.
+// The office in one tab and the page of a customer or a driver in another share the stored copy: when one saves, the others read it again.
 const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('flint-demo' + BASE) : null;
 if (tabs) tabs.onmessage = () => { ready = undefined; window.dispatchEvent(new Event('flint-changed')); };
 let last: Promise<void> = Promise.resolve();

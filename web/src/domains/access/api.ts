@@ -2,7 +2,7 @@ import { api, save, withParams, type Query } from '../../shared/api';
 import type { App, AuditView, BackupCopy, DoneReply, IDReply, RolesInput, SetupInput, UserInput, UsersView } from '../../shared/types.gen';
 
 /** What the owner calls the business. */
-export const place = (config: App) => config.modules.includes('gara') ? 'gara' : config.modules[0] === 'kho' ? 'kho' : 'cửa hàng';
+export const PLACE = 'công ty';
 
 export const people: Query<UsersView> = '/api/users';
 export const savePerson = (id: string | undefined, data: UserInput) => save<IDReply>('/api/users', id, data);
