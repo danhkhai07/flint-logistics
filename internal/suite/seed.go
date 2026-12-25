@@ -13,6 +13,7 @@ import (
 	"flintsoftware.vn/flint-logistics/internal/platform/database"
 	"flintsoftware.vn/flint-logistics/internal/transport/app"
 	"flintsoftware.vn/flint-logistics/internal/transport/domain"
+	"flintsoftware.vn/flint-logistics/internal/transport/sqlite"
 )
 
 // seedData is demo.json of the client. Things go by a key. The weeks before today are made up from "work", the kinds of
@@ -213,12 +214,22 @@ func (l *loader) history(ctx context.Context, _ *Suite) error {
 		}
 	}
 	slices.SortFunc(runs, func(a, b run) int { return cmp.Or(a.start.Compare(b.start), cmp.Compare(a.truck.Key, b.truck.Key)) })
+	real, ok := l.Store.(sqlite.Store)
+	if !ok {
+		return fmt.Errorf("no place for the past in %T", l.Store)
+	}
+	memory, err := remember(ctx, real)
+	if err != nil {
+		return err
+	}
+	l.Store = memory
+	defer func() { l.Store = real }()
 	for i, r := range runs {
 		if err := l.play(ctx, r, len(runs)-i); err != nil {
 			return err
 		}
 	}
-	return nil
+	return memory.save(ctx)
 }
 
 func round(v, to float64) kernel.Num { return kernel.N(math.Round(v/to) * to) }

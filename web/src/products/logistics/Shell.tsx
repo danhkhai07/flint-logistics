@@ -1,3 +1,4 @@
+import { Waiting } from '../../kit/Waiting';
 import { useEffect, useState, type ComponentType } from 'react';
 import './fonts';
 import './css/theme.css';
@@ -76,7 +77,7 @@ function Office({ config, load }: { config: App; load: () => Promise<void> }) {
   const [ready, setReady] = useState(false); const [error, setError] = useState(''); useEffect(() => { read(places).then((p) => { setPlaces(p.places, p.roads); setReady(true); }).catch((e: unknown) => setError(message(e))); }, []);
   const stations = STATIONS.filter((s) => can(s.need)); const files = FILES.map((f) => ({ ...f, links: f.links.filter(([, , need]) => can(need)) })).filter((f) => f.links.length); const office = stations.length > 0;
   const { data: now } = useApi(office ? live : null); const counts = now?.counts; const edit = /^\/don\/([\w-]+)\/sua$/.exec(path)?.[1]; const at = path.startsWith('/don') ? '/don' : path;
-  if (!ready) return <p className="empty">{error || 'Đang mở…'}</p>;
+  if (!ready) return error ? <p className="empty">{error}</p> : <Waiting />;
   if (path === '/' && !office) return <Redirect to={files[0]?.links[0]?.[0] ?? '/chuyen'} />;
   const props = { config, toast, reloadConfig: load }; const [Found, need] = PAGES[path] ?? (edit ? [OrderForm, 'orders'] : [null, '']); const section = files.find((f) => f.links.some(([to]) => to === path));
   const pages: PageLink[] = [...stations, ...files.filter((f) => f.label !== 'Chuyến của tôi' || !office).flatMap((f) => f.links.map(([to, label], i) => ({ to, label, icon: i ? { '/gia-cuoc': 'tag', '/tai-khoan': 'users', '/nhat-ky': 'clock' }[to] ?? f.icon : f.icon })))];

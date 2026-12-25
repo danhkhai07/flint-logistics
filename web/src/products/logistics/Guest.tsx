@@ -1,4 +1,5 @@
 // The page behind the link that a customer gets. It loads only what it shows.
+import { Waiting } from '../../kit/Waiting';
 import { useEffect, useState } from 'react';
 import './fonts';
 import './css/theme.css';
@@ -19,5 +20,5 @@ setDrawings(DRAWINGS);
 export default function Guest({ first, code }: { first: App; code: string }) {
   const [ready, setReady] = useState(false); const [error, setError] = useState('');
   useEffect(() => { setFormats(first); setAccent(first.brand.accent); document.title = 'Theo dõi đơn hàng'; read(places).then((p) => { setPlaces(p.places, p.roads); setReady(true); }).catch((e: unknown) => setError(message(e))); }, []);
-  return <main className="guest">{ready ? <Track code={code} /> : <p className="empty">{error || 'Đang mở…'}</p>}</main>;
+  return <main className="guest">{ready ? <Track code={code} /> : error ? <p className="empty">{error}</p> : <Waiting />}</main>;
 }

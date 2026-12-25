@@ -10,9 +10,20 @@
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>%NAME%</title>
+  <style>
+    /* seen before the app is there; only transforms move, so it runs on while the app is being prepared */
+    .boot { display: grid; justify-items: center; padding-top: 32vh; color: #5b6b74; font: 500 16px/1.5 system-ui, sans-serif; }
+    .boot img { width: 190px; height: 104px; object-fit: contain; object-position: 50% 100%; animation: boot-ride .5s ease-in-out infinite alternate; }
+    .boot div { width: 260px; height: 3px; margin: 3px 0 16px; overflow: hidden; }
+    .boot i { display: block; width: 320px; height: 3px; background: repeating-linear-gradient(90deg, #a9bcc0 0 24px, transparent 24px 40px); animation: boot-road .55s linear infinite; }
+    .boot p { margin: 0; }
+    @keyframes boot-ride { to { transform: translateY(-1.5px); } }
+    @keyframes boot-road { to { transform: translateX(-40px); } }
+    @media (prefers-reduced-motion: reduce) { .boot img, .boot i { animation: none; } }
+  </style>
 </head>
 <body>
-  <div id="root"><p class="empty">Đang mở…</p></div>
+  <div id="root"><div class="boot"><img src="trucks/medium.webp" alt=""><div><i></i></div><p>Đang mở…</p></div></div>
   <script type="module" src="/src/app/main.tsx"></script>
 </body>
 </html>

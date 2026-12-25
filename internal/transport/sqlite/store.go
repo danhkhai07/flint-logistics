@@ -1,9 +1,11 @@
 package sqlite
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 
@@ -300,4 +302,40 @@ func (s Store) Receipt(ctx context.Context, id string) (*domain.Receipt, error) 
 }
 func (s Store) SaveReceipt(ctx context.Context, r domain.Receipt) error {
 	return put(ctx, s, "lg_receipts", r)
+}
+
+// Past is a stretch of finished work that is stored in one go.
+type Past struct {
+	Trucks []domain.Truck
+	Orders []domain.Order
+	Trips  []domain.Trip
+	Stops  []domain.Stop
+	Costs  []domain.Cost
+	Proofs []domain.Proof
+	Events []domain.Event
+}
+
+func (s Store) SavePast(ctx context.Context, p Past) error {
+	return cmp.Or(putAll(ctx, s, "lg_trucks", p.Trucks), putAll(ctx, s, "lg_orders", p.Orders), putAll(ctx, s, "lg_trips", p.Trips), putAll(ctx, s, "lg_stops", p.Stops),
+		putAll(ctx, s, "lg_costs", p.Costs), putAll(ctx, s, "lg_proofs", p.Proofs), putAll(ctx, s, "lg_events", p.Events))
+}
+
+// putAll stores many rows with few statements.
+func putAll[T any](ctx context.Context, s Store, table string, values []T) error {
+	r := rowOf(table, reflect.TypeFor[T]())
+	marks := "(" + strings.TrimSuffix(strings.Repeat("?,", len(r.fields)), ",") + ")"
+	head, tail, _ := strings.Cut(r.upsert, marks)
+	for some := range slices.Chunk(values, max(1, 3000/len(r.fields))) {
+		args := make([]any, 0, len(some)*len(r.fields))
+		for _, value := range some {
+			v := reflect.ValueOf(value)
+			for _, at := range r.fields {
+				args = append(args, plain(v.FieldByIndex(at)))
+			}
+		}
+		if _, err := s.Exec(ctx, head+strings.TrimSuffix(strings.Repeat(marks+",", len(some)), ",")+tail, args...); err != nil {
+			return err
+		}
+	}
+	return nil
 }

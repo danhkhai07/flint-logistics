@@ -1,3 +1,4 @@
+import { Waiting } from '../kit/Waiting';
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { appConfig } from '../domains/access/api';
@@ -16,7 +17,7 @@ const Guest = lazy(() => import('../products/logistics/Guest'));
 const here = window.location.pathname.slice(BASE.length).replace(/\/$/, '');
 
 const root = createRoot(document.getElementById('root')!);
-const waiting = <p className="empty">Đang mở…</p>;
+const waiting = <Waiting />;
 const installable = () => { if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(BASE + '/sw.js').catch(() => undefined); };
 async function open() {
   try {
